@@ -2,7 +2,7 @@
     "name": "lazymat",
     "version-string": "0.0.1",
     "description": "Generic Lazy Matrix Library",
-    "homepage": "https://github.com/yourusername/lazymat",
+    "homepage": "https://adeeconometrics.github.io/LazyMat/",
     "license": "MIT",
     "dependencies": [
         {

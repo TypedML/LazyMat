@@ -1,13 +1,27 @@
-cmake_minimum_required(VERSION 3.16.3)
+cmake_minimum_required(VERSION 3.20)
 project(LazyMat
     VERSION 0.0.1
     DESCRIPTION "Generic Lazy Matrix"
     LANGUAGES CXX
 )
 
-# Set C++ standard
-set(CMAKE_CXX_STANDARD 17)
+option(LAZYMAT_BUILD_APP "Build the LazyMat executable" ON)
+option(LAZYMAT_BUILD_TESTS "Build the LazyMat tests" ON)
+option(LAZYMAT_WERROR "Treat project compiler warnings as errors" OFF)
+option(LAZYMAT_ENABLE_COVERAGE "Instrument tests for coverage" OFF)
+
+# Language standard is a contract input so CI can prove each supported version.
+set(LAZYMAT_CXX_STANDARD "17" CACHE STRING
+    "C++ standard used to build LazyMat (17, 20, or 23)")
+set_property(CACHE LAZYMAT_CXX_STANDARD PROPERTY STRINGS 17 20 23)
+if(NOT LAZYMAT_CXX_STANDARD MATCHES "^(17|20|23)$")
+    message(FATAL_ERROR
+        "LAZYMAT_CXX_STANDARD must be 17, 20, or 23 (got '${LAZYMAT_CXX_STANDARD}')")
+endif()
+
+set(CMAKE_CXX_STANDARD ${LAZYMAT_CXX_STANDARD})
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Set output directories
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
@@ -22,58 +36,53 @@ if(OpenMP_CXX_FOUND)
     add_compile_definitions(HAVE_OPENMP)
 endif()
 
-if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-    # Set the target architecture to arm64
-    set(CMAKE_OSX_ARCHITECTURES "arm64")
-    message("macOS detected " ${CMAKE_OSX_ARCHITECTURES})
-
-    # Set compiler flags for macOS
-    set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Wextra -pedantic -Xclang -pthread -DDEBUG")
-    set(CMAKE_CXX_FLAGS_RELEASE " -O3 -Wall -Wextra -pedantic -Xclang -pthread")
-else()
-    # Set compiler flags for other systems
-    set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Wextra -pedantic -pthread -DDEBUG")
-    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -Wall -Wextra -pedantic -pthread -ffast-math -march=native -ftree-vectorize")
+# Project-wide warning contract. Kept as an interface target so third-party
+# targets (e.g. GoogleTest) are never built with warnings-as-errors.
+add_library(lazymat_warnings INTERFACE)
+foreach(warning -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wold-style-cast -Wcast-align)
+    target_compile_options(lazymat_warnings INTERFACE
+        "$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:${warning}>")
+endforeach()
+if(LAZYMAT_WERROR)
+    target_compile_options(lazymat_warnings INTERFACE
+        "$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-Werror>")
 endif()
 
 # Add source and include directories
 file(GLOB_RECURSE SRC_FILES src/*.cpp)
-file(GLOB_RECURSE INC_FILES include/*.hpp)
-
-add_executable(${PROJECT_NAME} ${SRC_FILES})
-target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
 # Add library target
 add_library(standard_lib INTERFACE)
 target_include_directories(standard_lib INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(standard_lib INTERFACE lazymat_warnings)
 
-# Link OpenMP if available
-if(OpenMP_CXX_FOUND)
-    target_link_libraries(${PROJECT_NAME} PUBLIC OpenMP::OpenMP_CXX)
+if(LAZYMAT_ENABLE_COVERAGE)
+    target_compile_options(standard_lib INTERFACE --coverage -O0 -g)
+    target_link_options(standard_lib INTERFACE --coverage)
 endif()
 
-foreach(file ${INC_FILES})
-    list(APPEND SOURCE_FILES
-        ${PROJECT_INCLUDE_DIR}/${file}
-    )
-endforeach()
+if(LAZYMAT_BUILD_APP)
+    add_executable(${PROJECT_NAME} ${SRC_FILES})
+    target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_link_libraries(${PROJECT_NAME} PRIVATE standard_lib)
+    set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
-# message(${INC_FILES})
-# message(${SOURCE_FILES})
-
-# add_library(${PROJECT_NAME} ${INC_FILES})
-
-# set_target_properties(LazMatLib PROPERTIES LINKER_LANGUAGE CXX)
+    # Link OpenMP if available
+    if(OpenMP_CXX_FOUND)
+        target_link_libraries(${PROJECT_NAME} PUBLIC OpenMP::OpenMP_CXX)
+    endif()
+endif()
 
 # Add GoogleTest
-add_subdirectory(lib/googletest)
+if(LAZYMAT_BUILD_TESTS)
+    add_subdirectory(lib/googletest)
 
-# Add test directory
-enable_testing()
+    # Add test directory
+    enable_testing()
 
-# Add tests directory with array_test target
-add_subdirectory(test)
+    # Add tests directory with array_test target
+    add_subdirectory(test)
+endif()
 
 
 # Package configuration

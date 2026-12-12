@@ -54,28 +54,33 @@ file(GLOB_RECURSE SRC_FILES src/*.cpp)
 
 # Add library target
 add_library(standard_lib INTERFACE)
-target_include_directories(standard_lib INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_compile_definitions(standard_lib INTERFACE
-    LAZYMAT_CXX_STANDARD=${LAZYMAT_CXX_STANDARD}
-    $<$<CONFIG:Debug>:DEBUG>)
-target_link_libraries(standard_lib INTERFACE lazymat_warnings)
+target_include_directories(standard_lib INTERFACE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<INSTALL_INTERFACE:include/lazymat>")
+set_target_properties(standard_lib PROPERTIES EXPORT_NAME lazymat)
+target_link_libraries(standard_lib INTERFACE $<BUILD_INTERFACE:lazymat_warnings>)
 
 if(LAZYMAT_ENABLE_COVERAGE)
-    target_compile_options(standard_lib INTERFACE --coverage -O0 -g)
-    target_link_options(standard_lib INTERFACE --coverage)
+    target_compile_options(standard_lib INTERFACE
+        "$<BUILD_INTERFACE:--coverage>" "$<BUILD_INTERFACE:-O0>"
+        "$<BUILD_INTERFACE:-g>")
+    target_link_options(standard_lib INTERFACE "$<BUILD_INTERFACE:--coverage>")
 endif()
 
 if(LAZYMAT_ENABLE_ASAN)
     target_compile_options(standard_lib INTERFACE
-        "$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fsanitize=address>"
-        "$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fno-omit-frame-pointer>")
+        "$<BUILD_INTERFACE:$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fsanitize=address>>"
+        "$<BUILD_INTERFACE:$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fno-omit-frame-pointer>>")
     target_link_options(standard_lib INTERFACE
-        "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fsanitize=address>")
+        "$<BUILD_INTERFACE:$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fsanitize=address>>")
 endif()
 
 if(LAZYMAT_BUILD_APP)
     add_executable(${PROJECT_NAME} ${SRC_FILES})
-    target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_include_directories(${PROJECT_NAME} PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:include/lazymat>")
+    target_compile_definitions(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:DEBUG>)
     target_link_libraries(${PROJECT_NAME} PRIVATE standard_lib)
     set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
@@ -116,6 +121,16 @@ install(TARGETS ${PROJECT_NAME}
         RUNTIME DESTINATION bin COMPONENT libraries
         LIBRARY DESTINATION lib COMPONENT libraries
         ARCHIVE DESTINATION lib COMPONENT libraries)
+
+install(TARGETS standard_lib
+        EXPORT LazyMatTargets
+        COMPONENT libraries)
+
+install(EXPORT LazyMatTargets
+        FILE LazyMatTargets.cmake
+        NAMESPACE LazyMat::
+        DESTINATION lib/cmake/LazyMat
+        COMPONENT libraries)
 
 install(DIRECTORY include/
         DESTINATION include/lazymat

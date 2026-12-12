@@ -7,6 +7,9 @@ file(GLOB TEST_SOURCES "*.cpp")
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
+    target_compile_definitions(${TEST_NAME} PRIVATE
+        LAZYMAT_CXX_STANDARD=${LAZYMAT_CXX_STANDARD}
+        $<$<CONFIG:Debug>:DEBUG>)
     target_link_libraries(${TEST_NAME}
         PRIVATE
         standard_lib
@@ -24,4 +27,9 @@ if(Python3_Interpreter_FOUND)
         NAME build_contract
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test_build_contract.py)
     set_tests_properties(build_contract PROPERTIES LABELS "build-contract")
+
+    add_test(
+        NAME package_contract
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ci/test_package.py)
+    set_tests_properties(package_contract PROPERTIES LABELS "package")
 endif()

@@ -42,7 +42,7 @@ public:
                               end_time - start_time)
                               .count();
     auto mean_duration = total_duration / m_iterations;
-    std::cout << "Mean elapsed time: " << mean_duration << " ns" << std::endl;
+    std::cout << "Mean elapsed time: " << mean_duration << " ns\n";
   }
   /**
    * @brief Function for setting a start point of the timer. End time is taken
@@ -140,7 +140,7 @@ auto operator<<(std::ostream &os, const lm::Matrix<T, Row, Col> &matrix)
     }
     os << "[";
     for (std::size_t j = 0; j < Col; ++j) {
-      os << std::setw(max_width) << matrix(i, j);
+      os << std::setw(static_cast<int>(max_width)) << matrix(i, j);
       if (j != Col - 1) {
         os << ", ";
       }

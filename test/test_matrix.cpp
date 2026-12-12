@@ -20,8 +20,7 @@ protected:
   using TestMatrix = Matrix<T, 2, 3>;
 
   static auto MakeSequential() -> TestMatrix {
-    return TestMatrix{
-        std::vector<T>{T{1}, T{2}, T{3}, T{4}, T{5}, T{6}}};
+    return TestMatrix{std::vector<T>{T{1}, T{2}, T{3}, T{4}, T{5}, T{6}}};
   }
 
   static void ExpectRowMajor(const TestMatrix &matrix,
@@ -49,8 +48,9 @@ TYPED_TEST(MatrixTest, DefaultConstructor_WriteThenRead_RoundTrips) {
     }
   }
 
-  TestFixture::ExpectRowMajor(matrix, {TypeParam{1}, TypeParam{2}, TypeParam{3},
-                                       TypeParam{4}, TypeParam{5}, TypeParam{6}});
+  TestFixture::ExpectRowMajor(matrix,
+                              {TypeParam{1}, TypeParam{2}, TypeParam{3},
+                               TypeParam{4}, TypeParam{5}, TypeParam{6}});
 }
 
 TYPED_TEST(MatrixTest, InitializerListConstructor_PreservesRowMajorValues) {
@@ -58,13 +58,16 @@ TYPED_TEST(MatrixTest, InitializerListConstructor_PreservesRowMajorValues) {
   const MatrixType matrix{{TypeParam{1}, TypeParam{2}, TypeParam{3}},
                           {TypeParam{4}, TypeParam{5}, TypeParam{6}}};
 
-  TestFixture::ExpectRowMajor(matrix, {TypeParam{1}, TypeParam{2}, TypeParam{3},
-                                       TypeParam{4}, TypeParam{5}, TypeParam{6}});
+  TestFixture::ExpectRowMajor(matrix,
+                              {TypeParam{1}, TypeParam{2}, TypeParam{3},
+                               TypeParam{4}, TypeParam{5}, TypeParam{6}});
 }
 
 TYPED_TEST(MatrixTest, CopyAndAssignment_PreserveValues) {
   using MatrixType = typename TestFixture::TestMatrix;
   const MatrixType source = TestFixture::MakeSequential();
+  // Copy-construction is the behaviour under test.
+  // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
   const MatrixType copy{source};
   MatrixType assigned;
   assigned = source;
@@ -101,23 +104,21 @@ TYPED_TEST(MatrixTest, VectorConstructor_WrongSize_Throws) {
 
 TYPED_TEST(MatrixTest, InitializerListConstructor_WrongRowCount_Throws) {
   using MatrixType = Matrix<TypeParam, 2, 3>;
-  EXPECT_THROW(
-      ([] {
-        MatrixType matrix{{TypeParam{1}, TypeParam{2}, TypeParam{3}}};
-        (void)matrix;
-      }()),
-      std::invalid_argument);
+  EXPECT_THROW(([] {
+                 MatrixType matrix{{TypeParam{1}, TypeParam{2}, TypeParam{3}}};
+                 (void)matrix;
+               }()),
+               std::invalid_argument);
 }
 
 TYPED_TEST(MatrixTest, InitializerListConstructor_WrongColumnCount_Throws) {
   using MatrixType = Matrix<TypeParam, 2, 3>;
-  EXPECT_THROW(
-      ([] {
-        MatrixType matrix{{TypeParam{1}, TypeParam{2}},
-                          {TypeParam{3}, TypeParam{4}}};
-        (void)matrix;
-      }()),
-      std::invalid_argument);
+  EXPECT_THROW(([] {
+                 MatrixType matrix{{TypeParam{1}, TypeParam{2}},
+                                   {TypeParam{3}, TypeParam{4}}};
+                 (void)matrix;
+               }()),
+               std::invalid_argument);
 }
 
 TYPED_TEST(MatrixTest, ZeroSizeMatrix_IteratorsAreEmpty) {

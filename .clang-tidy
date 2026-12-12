@@ -1,3 +1,15 @@
-Checks: "clang-diagnostic-*,clang-analyzer-*,cppcoreguidelines-*,extra-arg=-std=c++17,modernize-use-trailing-return-type"
-WarningsAsErrors: true
-AnalyzeTemporaryDtors: false
+---
+# Baseline gate: static analysis + high-signal bug/performance checks.
+# project convention uses reserved include guards, and CRTP bases intentionally
+# have an implicit constructor; both are disabled rather than silenced per line.
+Checks: >
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  performance-*,
+  -bugprone-reserved-identifier,
+  -bugprone-crtp-constructor-accessibility
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*/(include|src|test)/.*'
+FormatStyle: file
+...

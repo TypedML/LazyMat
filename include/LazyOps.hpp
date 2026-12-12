@@ -24,14 +24,14 @@ constexpr auto operator!=(const Matrix<T, Row, Col> &lhs,
 }
 
 template <typename Lhs, typename Rhs>
-constexpr auto operator+(const Lhs &lhs, const Rhs &rhs)
-    -> BinaryExpr<std::plus<>, Lhs, Rhs> {
+constexpr auto operator+(const Lhs &lhs,
+                         const Rhs &rhs) -> BinaryExpr<std::plus<>, Lhs, Rhs> {
   return BinaryExpr<std::plus<>, Lhs, Rhs>(lhs, rhs);
 }
 
 template <typename Lhs, typename Rhs>
-constexpr auto operator-(const Lhs &lhs, const Rhs &rhs)
-    -> BinaryExpr<std::minus<>, Lhs, Rhs> {
+constexpr auto operator-(const Lhs &lhs,
+                         const Rhs &rhs) -> BinaryExpr<std::minus<>, Lhs, Rhs> {
   return BinaryExpr<std::minus<>, Lhs, Rhs>(lhs, rhs);
 }
 
@@ -60,8 +60,8 @@ struct ModOp {
 };
 
 template <typename Lhs, typename Rhs>
-constexpr auto operator%(const Lhs &lhs, const Rhs &rhs)
-    -> BinaryExpr<ModOp, Lhs, Rhs> {
+constexpr auto operator%(const Lhs &lhs,
+                         const Rhs &rhs) -> BinaryExpr<ModOp, Lhs, Rhs> {
   return BinaryExpr<ModOp, Lhs, Rhs>(lhs, rhs);
 }
 
@@ -73,8 +73,8 @@ struct PowOp {
 
 template <typename Lhs, typename Rhs,
           typename = typename std::enable_if_t<std::is_arithmetic_v<Rhs>>>
-constexpr auto pow(const Lhs &lhs, const Rhs &rhs)
-    -> BinaryExpr<PowOp, Lhs, Rhs> {
+constexpr auto pow(const Lhs &lhs,
+                   const Rhs &rhs) -> BinaryExpr<PowOp, Lhs, Rhs> {
   return BinaryExpr<PowOp, Lhs, Rhs>(lhs, rhs);
 }
 

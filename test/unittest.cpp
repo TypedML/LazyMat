@@ -123,7 +123,7 @@ TEST(BinaryExpr, BinaryOpsScalar) {
       EXPECT_DOUBLE_EQ(EMul(i, j), M0(i, j) * scalar);
       EXPECT_DOUBLE_EQ(EMulRhs(i, j), scalar * M0(i, j));
 
-      EXPECT_DOUBLE_EQ(EDiv(i, j), M0(i, j) / scalar);
+      EXPECT_DOUBLE_EQ(EDiv(i, j), static_cast<double>(M0(i, j)) / scalar);
       EXPECT_DOUBLE_EQ(EDivRhs(i, j), scalar / M0(i, j));
 
       EXPECT_DOUBLE_EQ(EMod(i, j), M0(i, j) % scalar);
@@ -135,7 +135,7 @@ TEST(BinaryExpr, BinaryOpsScalar) {
 
 TEST(UnaryExpr, UnaryOps) {
   const Matrix<float, 3, 3> M0{{.1, .2, .3}, {.4, .5, .6}, {.7, .8, .9}};
-  const Matrix<float, 3, 3> M1{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+  const Matrix<float, 3, 3> M1{{.1, .2, .3}, {.4, .5, .6}, {.7, .8, .9}};
 
   const auto ENeg = -M0;
   const auto ELog = log(M0);

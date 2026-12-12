@@ -54,6 +54,9 @@ file(GLOB_RECURSE SRC_FILES src/*.cpp)
 # Add library target
 add_library(standard_lib INTERFACE)
 target_include_directories(standard_lib INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_definitions(standard_lib INTERFACE
+    LAZYMAT_CXX_STANDARD=${LAZYMAT_CXX_STANDARD}
+    $<$<CONFIG:Debug>:DEBUG>)
 target_link_libraries(standard_lib INTERFACE lazymat_warnings)
 
 if(LAZYMAT_ENABLE_COVERAGE)

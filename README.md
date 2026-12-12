@@ -29,7 +29,7 @@ This is not recommended to be used in a production environment.
 |---|---|---|
 | C++17 | Supported (baseline) | Linux GCC and Clang matrix |
 | C++20 | Supported | Linux GCC and Clang matrix |
-| C++23 | Provisional until both matrix legs are green | Linux GCC and Clang matrix |
+| C++23 | Supported | Linux GCC and Clang matrix |
 
 The exact matrix is `{gcc, clang} × {17, 20, 23}` on `ubuntu-latest`, with warnings
 treated as errors. Local macOS builds use the same CMake contract. Select a

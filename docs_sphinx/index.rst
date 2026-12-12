@@ -44,7 +44,7 @@ Compiler and Language Support
      - Supported
      - Linux GCC and Clang matrix
    * - C++23
-     - Provisional until both matrix legs are green
+     - Supported
      - Linux GCC and Clang matrix
 
 CI builds ``{gcc, clang} × {17, 20, 23}`` with warnings as errors. Select a

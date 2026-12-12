@@ -41,7 +41,8 @@ template <typename Op, typename Lhs, typename Rhs, typename = void>
 class BinaryExpr : public MatExpr<BinaryExpr<Op, Lhs, Rhs>> {
 
 public:
-  BinaryExpr(const Lhs &lhs, const Rhs &rhs) : lhs(lhs), rhs(rhs) {}
+  BinaryExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : lhs(lhs_expr), rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
     return op(lhs(i, j), rhs(i, j));
@@ -68,9 +69,9 @@ class BinaryExpr<Op, Matrix<T, Rows1, Cols1>, Matrix<T, Rows2, Cols2>>
           BinaryExpr<Op, Matrix<T, Rows1, Cols1>, Matrix<T, Rows2, Cols2>>> {
 
 public:
-  BinaryExpr(const Matrix<T, Rows1, Cols1> &lhs,
-             const Matrix<T, Rows2, Cols2> &rhs)
-      : lhs(lhs), rhs(rhs) {
+  BinaryExpr(const Matrix<T, Rows1, Cols1> &lhs_matrix,
+             const Matrix<T, Rows2, Cols2> &rhs_matrix)
+      : lhs(lhs_matrix), rhs(rhs_matrix) {
 #ifdef DEBUG
     assert(Rows1 == Rows2 && Cols1 == Cols2 && "Dimensions mismatch");
 #else
@@ -95,7 +96,8 @@ template <typename Op, typename Lhs, typename Rhs>
 class BinaryExpr<Op, Lhs, Rhs, std::enable_if_t<std::is_arithmetic<Rhs>::value>>
     : public MatExpr<BinaryExpr<Op, Lhs, Rhs>> {
 public:
-  BinaryExpr(const Lhs &lhs, const Rhs &rhs) : lhs(lhs), rhs(rhs) {}
+  BinaryExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : lhs(lhs_expr), rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
     return op(lhs(i, j), rhs);
@@ -119,7 +121,8 @@ template <typename Op, typename Lhs, typename Rhs>
 class BinaryExpr<Op, Lhs, Rhs, std::enable_if_t<std::is_arithmetic<Lhs>::value>>
     : public MatExpr<BinaryExpr<Op, Lhs, Rhs>> {
 public:
-  BinaryExpr(const Lhs &lhs, const Rhs &rhs) : lhs(lhs), rhs(rhs) {}
+  BinaryExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : lhs(lhs_expr), rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
     return op(lhs, rhs(i, j));
@@ -149,7 +152,7 @@ private:
 template <typename Op, typename Expr>
 class UnaryExpr : public MatExpr<UnaryExpr<Op, Expr>> {
 public:
-  UnaryExpr(const Expr &expr) : expr(expr) {}
+  UnaryExpr(const Expr &unary_expr) : expr(unary_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const { return op(expr(i, j)); }
 
@@ -171,7 +174,8 @@ private:
 template <typename Lhs, typename Rhs>
 class MatMulExpr : public MatExpr<MatMulExpr<Lhs, Rhs>> {
 public:
-  MatMulExpr(const Lhs &lhs, const Rhs &rhs) : m_lhs(lhs), m_rhs(rhs) {}
+  MatMulExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : m_lhs(lhs_expr), m_rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const {
     auto result = m_lhs(i, 0) * m_rhs(0, j);
@@ -196,9 +200,9 @@ template <typename T, std::size_t Rows1, std::size_t Cols1, std::size_t Rows2,
           std::size_t Cols2>
 class MatMulExpr<Matrix<T, Rows1, Cols1>, Matrix<T, Rows2, Cols2>> {
 public:
-  MatMulExpr(const Matrix<T, Rows1, Cols1> &lhs,
-             const Matrix<T, Rows2, Cols2> &rhs)
-      : m_lhs(lhs), m_rhs(rhs) {
+  MatMulExpr(const Matrix<T, Rows1, Cols1> &lhs_matrix,
+             const Matrix<T, Rows2, Cols2> &rhs_matrix)
+      : m_lhs(lhs_matrix), m_rhs(rhs_matrix) {
 #ifdef DEBUG
     assert(Cols1 == Rows2 && "Dimensions mismatch");
 #else

@@ -52,7 +52,7 @@ jobs:
             --exclude 'lib/' \
             --exclude 'test/' \
             --exclude 'src/' \
-            --fail-under-lines 70 \
+            --fail-under-line 70 \
             --txt coverage.txt \
             --xml coverage.xml \
             --html-details coverage/index.html \

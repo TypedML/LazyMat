@@ -28,6 +28,32 @@ to maintain and continuously develop this code. You are welcome to submit an iss
 The robustness of this codebase is only limited to its test coverage.
 This is not recommended to be used in a production environment.
 
+Compiler and Language Support
+-----------------------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - Standard
+     - Status
+     - Verified by
+   * - C++17
+     - Supported (baseline)
+     - Linux GCC and Clang matrix
+   * - C++20
+     - Supported
+     - Linux GCC and Clang matrix
+   * - C++23
+     - Provisional until both matrix legs are green
+     - Linux GCC and Clang matrix
+
+CI builds ``{gcc, clang} × {17, 20, 23}`` with warnings as errors. Select a
+standard explicitly:
+
+.. code-block:: bash
+
+   cmake -S . -B build -DLAZYMAT_CXX_STANDARD=20 -DLAZYMAT_WERROR=ON
+
 
 Performance
 -----------
@@ -64,19 +90,21 @@ Benchmark on Apple M2 8C MacOS 14.5 Release mode -- compiled on `arm64` build fo
 
 .. code-block:: bash
 
-   $ mkdir build && cd build && cmake -DCMAKE_BUILD_TYPE=Debug ../ && make
+   cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DLAZYMAT_CXX_STANDARD=17
+   cmake --build build --parallel
 
 **Build for Release**:
 
 .. code-block:: bash
 
-   $ mkdir build && cd build && cmake -DCMAKE_BUILD_TYPE=Debug ../ && make
+   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLAZYMAT_CXX_STANDARD=17
+   cmake --build build --parallel
 
 **Running tests**
 
 .. code-block:: bash
 
-   $ ./bin/unittest
+   ctest --test-dir build --output-on-failure
 
 
 Indices and tables

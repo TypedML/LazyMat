@@ -9,6 +9,7 @@ docs_sphinx/_static/
 docs_sphinx/_templates/
 venv/
 
-.github
+.github/*
+!.github/workflows/
+!.github/workflows/**
 .cache/
-!.github/workflows

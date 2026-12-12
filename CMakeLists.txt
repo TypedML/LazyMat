@@ -9,6 +9,7 @@ option(LAZYMAT_BUILD_APP "Build the LazyMat executable" ON)
 option(LAZYMAT_BUILD_TESTS "Build the LazyMat tests" ON)
 option(LAZYMAT_WERROR "Treat project compiler warnings as errors" OFF)
 option(LAZYMAT_ENABLE_COVERAGE "Instrument tests for coverage" OFF)
+option(LAZYMAT_ENABLE_ASAN "Build tests with AddressSanitizer" OFF)
 
 # Language standard is a contract input so CI can prove each supported version.
 set(LAZYMAT_CXX_STANDARD "17" CACHE STRING
@@ -62,6 +63,14 @@ target_link_libraries(standard_lib INTERFACE lazymat_warnings)
 if(LAZYMAT_ENABLE_COVERAGE)
     target_compile_options(standard_lib INTERFACE --coverage -O0 -g)
     target_link_options(standard_lib INTERFACE --coverage)
+endif()
+
+if(LAZYMAT_ENABLE_ASAN)
+    target_compile_options(standard_lib INTERFACE
+        "$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fsanitize=address>"
+        "$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fno-omit-frame-pointer>")
+    target_link_options(standard_lib INTERFACE
+        "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fsanitize=address>")
 endif()
 
 if(LAZYMAT_BUILD_APP)

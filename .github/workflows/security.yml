@@ -1,0 +1,76 @@
+name: Security
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL SAST (C++)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CC: gcc
+      CXX: g++
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: cpp
+
+      - name: Install build toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libomp-dev g++
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLAZYMAT_CXX_STANDARD=17 \
+            -DLAZYMAT_BUILD_TESTS=OFF
+
+      - name: Build for analysis
+        run: cmake --build build --parallel
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:cpp"
+          output: codeql-results
+
+      - name: Block high-severity findings
+        run: |
+          shopt -s nullglob
+          sarifs=(codeql-results/*.sarif)
+          if [ "${#sarifs[@]}" -eq 0 ]; then
+            echo "::error::CodeQL produced no SARIF results"
+            exit 1
+          fi
+          errors=0
+          for sarif in "${sarifs[@]}"; do
+            count=$(jq '[.runs[].results[] | select(.level == "error")] | length' "$sarif")
+            errors=$((errors + count))
+          done
+          echo "High-severity CodeQL findings: ${errors}"
+          if [ "$errors" -gt 0 ]; then
+            echo "::error::CodeQL reported ${errors} high-severity finding(s)"
+            exit 1
+          fi

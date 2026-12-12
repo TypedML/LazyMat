@@ -141,6 +141,15 @@ class BuildContractTest(unittest.TestCase):
         self.assertIn("-Werror", self.compile_tokens(with_werror))
         self.assertNotIn("-Werror", self.compile_tokens(without_werror))
 
+    def test_asan_is_opt_in(self):
+        with_asan = self.successful_probe(
+            "asan-on", LAZYMAT_ENABLE_ASAN="ON", LAZYMAT_CXX_STANDARD="17"
+        )
+        without_asan = self.successful_probe("asan-off", LAZYMAT_CXX_STANDARD="17")
+
+        self.assertIn("-fsanitize=address", self.compile_tokens(with_asan))
+        self.assertNotIn("-fsanitize=address", self.compile_tokens(without_asan))
+
     def test_warning_contract_is_always_applied(self):
         build_dir = self.successful_probe("warnings-default", LAZYMAT_CXX_STANDARD="17")
         tokens = self.compile_tokens(build_dir)

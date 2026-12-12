@@ -1,0 +1,76 @@
+name: Quality
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: clang-format (changed lines)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format git
+
+      - name: Check changed lines
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: |
+          git fetch --no-tags origin "${BASE_REF}"
+          if ! git clang-format --diff "origin/${BASE_REF}" -- . > format.diff; then
+            cat format.diff
+            exit 1
+          fi
+          if [ -s format.diff ]; then
+            cat format.diff
+            echo "::error::clang-format changes are required (see diff above)"
+            exit 1
+          fi
+
+  tidy:
+    name: clang-tidy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install clang-tidy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang clang-tidy cmake ninja-build libomp-dev
+
+      - name: Configure compilation database
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLAZYMAT_CXX_STANDARD=17 \
+            -DLAZYMAT_WERROR=ON \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Run clang-tidy
+        run: |
+          find src test -name '*.cpp' -print0 \
+            | xargs -0 clang-tidy -p build --warnings-as-errors='*'

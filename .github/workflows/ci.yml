@@ -1,0 +1,124 @@
+name: Build and Test
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: ${{ matrix.compiler }} / C++${{ matrix.standard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+        standard: ["17", "20", "23"]
+        include:
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+            compiler_package: g++
+          - compiler: clang
+            cc: clang
+            cxx: clang++
+            compiler_package: clang
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build libomp-dev ${{ matrix.compiler_package }}
+
+      - name: Report compiler
+        run: $CXX --version
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLAZYMAT_CXX_STANDARD=${{ matrix.standard }} \
+            -DLAZYMAT_WERROR=ON \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 180
+
+  debug:
+    name: debug / gcc / C++17
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CC: gcc
+      CXX: g++
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libomp-dev g++
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DLAZYMAT_CXX_STANDARD=17 \
+            -DLAZYMAT_WERROR=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test (includes DEBUG-only death tests)
+        run: ctest --test-dir build --output-on-failure --timeout 180
+
+  asan:
+    name: asan / gcc / C++17
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CC: gcc
+      CXX: g++
+      ASAN_OPTIONS: detect_leaks=1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libomp-dev g++
+
+      - name: Configure with AddressSanitizer
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DLAZYMAT_CXX_STANDARD=17 \
+            -DLAZYMAT_WERROR=ON \
+            -DLAZYMAT_ENABLE_ASAN=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test under AddressSanitizer
+        run: ctest --test-dir build --output-on-failure --timeout 180

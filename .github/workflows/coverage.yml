@@ -1,0 +1,71 @@
+name: Coverage
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: gcovr (>=70% lines)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CC: gcc
+      CXX: g++
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install coverage toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build libomp-dev g++ gcovr
+
+      - name: Configure with instrumentation
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DLAZYMAT_CXX_STANDARD=17 \
+            -DLAZYMAT_WERROR=ON \
+            -DLAZYMAT_ENABLE_COVERAGE=ON
+
+      - name: Build and test
+        run: |
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure --timeout 180
+
+      - name: Measure library headers
+        run: |
+          gcovr build \
+            --root . \
+            --exclude 'lib/' \
+            --exclude 'test/' \
+            --exclude 'src/' \
+            --fail-under-lines 70 \
+            --txt coverage.txt \
+            --xml coverage.xml \
+            --html-details coverage/index.html \
+            --print-summary
+          cat coverage.txt
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage.txt
+            coverage.xml
+            coverage/
+          if-no-files-found: warn

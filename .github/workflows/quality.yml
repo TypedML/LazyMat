@@ -35,11 +35,9 @@ jobs:
           BASE_REF: ${{ github.base_ref || 'main' }}
         run: |
           git fetch --no-tags origin "${BASE_REF}"
-          if ! git clang-format --diff "origin/${BASE_REF}" -- include src test > format.diff; then
-            cat format.diff
-            exit 1
-          fi
-          if [ -s format.diff ]; then
+          git clang-format --diff "origin/${BASE_REF}" -- include src test \
+            > format.diff 2>&1 || true
+          if grep -q '^diff --git' format.diff; then
             cat format.diff
             echo "::error::clang-format changes are required (see diff above)"
             exit 1

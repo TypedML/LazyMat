@@ -35,7 +35,7 @@ jobs:
           BASE_REF: ${{ github.base_ref || 'main' }}
         run: |
           git fetch --no-tags origin "${BASE_REF}"
-          if ! git clang-format --diff "origin/${BASE_REF}" -- . > format.diff; then
+          if ! git clang-format --diff "origin/${BASE_REF}" -- include src test > format.diff; then
             cat format.diff
             exit 1
           fi

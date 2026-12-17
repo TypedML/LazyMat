@@ -1,12 +1,15 @@
 ---
-# Baseline gate: static analysis + high-signal bug/performance checks.
-# project convention uses reserved include guards, and CRTP bases intentionally
-# have an implicit constructor; both are disabled rather than silenced per line.
+# Baseline gate: static analysis, Core Guidelines, and house style (trailing
+# return types). Project convention uses reserved include guards, and CRTP bases
+# intentionally have an implicit constructor; both are disabled rather than
+# silenced per line.
 Checks: >
   -*,
   clang-analyzer-*,
   bugprone-*,
   performance-*,
+  cppcoreguidelines-*,
+  modernize-use-trailing-return-type,
   -bugprone-reserved-identifier,
   -bugprone-crtp-constructor-accessibility
 WarningsAsErrors: ''

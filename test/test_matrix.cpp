@@ -19,8 +19,22 @@ template <typename T> class MatrixTest : public ::testing::Test {
 protected:
   using TestMatrix = Matrix<T, 2, 3>;
 
+  static constexpr int kSingleValue = 42;
+
   static auto MakeSequential() -> TestMatrix {
-    return TestMatrix{std::vector<T>{T{1}, T{2}, T{3}, T{4}, T{5}, T{6}}};
+    TestMatrix matrix;
+    std::size_t value = 1;
+    for (std::size_t i = 0; i < matrix.rows(); ++i) {
+      for (std::size_t j = 0; j < matrix.cols(); ++j) {
+        matrix(i, j) = static_cast<T>(value++);
+      }
+    }
+    return matrix;
+  }
+
+  static auto SequentialValues() -> std::vector<T> {
+    const TestMatrix matrix = MakeSequential();
+    return std::vector<T>{matrix.cbegin(), matrix.cend()};
   }
 
   static void ExpectRowMajor(const TestMatrix &matrix,
@@ -48,19 +62,17 @@ TYPED_TEST(MatrixTest, DefaultConstructor_WriteThenRead_RoundTrips) {
     }
   }
 
-  TestFixture::ExpectRowMajor(matrix,
-                              {TypeParam{1}, TypeParam{2}, TypeParam{3},
-                               TypeParam{4}, TypeParam{5}, TypeParam{6}});
+  TestFixture::ExpectRowMajor(matrix, TestFixture::SequentialValues());
 }
 
 TYPED_TEST(MatrixTest, InitializerListConstructor_PreservesRowMajorValues) {
   using MatrixType = typename TestFixture::TestMatrix;
+  // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers) - initializer-list data
   const MatrixType matrix{{TypeParam{1}, TypeParam{2}, TypeParam{3}},
                           {TypeParam{4}, TypeParam{5}, TypeParam{6}}};
+  // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
-  TestFixture::ExpectRowMajor(matrix,
-                              {TypeParam{1}, TypeParam{2}, TypeParam{3},
-                               TypeParam{4}, TypeParam{5}, TypeParam{6}});
+  TestFixture::ExpectRowMajor(matrix, TestFixture::SequentialValues());
 }
 
 TYPED_TEST(MatrixTest, CopyAndAssignment_PreserveValues) {
@@ -89,11 +101,11 @@ TYPED_TEST(MatrixTest, Iterators_TraverseInRowMajorOrder) {
 }
 
 TYPED_TEST(MatrixTest, Dimensions_OneByOne_Works) {
-  Matrix<TypeParam, 1, 1> matrix{{TypeParam{42}}};
+  Matrix<TypeParam, 1, 1> matrix{{TypeParam{TestFixture::kSingleValue}}};
 
   EXPECT_EQ(matrix.rows(), 1);
   EXPECT_EQ(matrix.cols(), 1);
-  EXPECT_EQ(matrix(0, 0), TypeParam{42});
+  EXPECT_EQ(matrix(0, 0), TypeParam{TestFixture::kSingleValue});
 }
 
 TYPED_TEST(MatrixTest, VectorConstructor_WrongSize_Throws) {

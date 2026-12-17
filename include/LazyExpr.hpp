@@ -4,6 +4,7 @@
 #include "../include/LazyMatrix.hpp"
 
 #include <cassert>
+#include <functional>
 #include <type_traits>
 #include <utility>
 
@@ -80,16 +81,16 @@ public:
   }
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
-    return op(lhs(i, j), rhs(i, j));
+    return op(lhs.get()(i, j), rhs.get()(i, j));
   }
 
   auto rows() const -> std::pair<std::size_t, std::size_t> {
-    return {lhs.rows(), rhs.rows()};
+    return {lhs.get().rows(), rhs.get().rows()};
   }
 
 private:
-  const Matrix<T, Rows1, Cols1> &lhs;
-  const Matrix<T, Rows2, Cols2> &rhs;
+  std::reference_wrapper<const Matrix<T, Rows1, Cols1>> lhs;
+  std::reference_wrapper<const Matrix<T, Rows2, Cols2>> rhs;
   Op op;
 };
 template <typename Op, typename Lhs, typename Rhs>
@@ -211,12 +212,12 @@ public:
   }
 
   auto operator()(std::size_t i, std::size_t j) const {
-    auto result = m_lhs(i, 0) * m_rhs(0, j);
+    auto result = m_lhs.get()(i, 0) * m_rhs.get()(0, j);
 #ifdef __clang__
 #pragma clang loop vectorize(enable)
 #endif
     for (std::size_t k = 1; k < Cols1; ++k) {
-      result += m_lhs(i, k) * m_rhs(k, j);
+      result += m_lhs.get()(i, k) * m_rhs.get()(k, j);
     }
     return result;
   }
@@ -225,8 +226,8 @@ public:
   auto cols() const -> std::size_t { return Cols2; }
 
 private:
-  const Matrix<T, Rows1, Cols1> &m_lhs;
-  const Matrix<T, Rows2, Cols2> &m_rhs;
+  std::reference_wrapper<const Matrix<T, Rows1, Cols1>> m_lhs;
+  std::reference_wrapper<const Matrix<T, Rows2, Cols2>> m_rhs;
 };
 
 } // namespace lm

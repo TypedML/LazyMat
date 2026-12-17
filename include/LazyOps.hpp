@@ -11,6 +11,8 @@
 
 namespace lm {
 
+inline constexpr double kDegreesPerHalfTurn = 180.0;
+
 template <typename T, std::size_t Row, std::size_t Col>
 constexpr auto operator==(const Matrix<T, Row, Col> &lhs,
                           const Matrix<T, Row, Col> &rhs) -> bool {
@@ -309,7 +311,7 @@ auto atanh(const Expr &expr) -> UnaryExpr<ATanhOp, Expr> {
 struct ToDeg {
   template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
   auto operator()(T t) const {
-    return t * 180. / M_PI;
+    return t * kDegreesPerHalfTurn / M_PI;
   }
 };
 
@@ -321,7 +323,7 @@ auto to_deg(const Expr &expr) -> UnaryExpr<ToDeg, Expr> {
 struct ToRad {
   template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
   auto operator()(T t) const {
-    return t * M_PI / 180.;
+    return t * M_PI / kDegreesPerHalfTurn;
   }
 };
 

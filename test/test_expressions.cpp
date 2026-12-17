@@ -7,14 +7,14 @@
 
 using namespace lm;
 
-class ExpressionTest : public ::testing::Test {
-protected:
+struct ExpressionTest : public ::testing::Test {
   static constexpr std::size_t test_size = 2;
   Matrix<double, test_size, test_size> m1;
   Matrix<double, test_size, test_size> m2;
 
   void SetUp() override {
     // Initialize matrices with direct element access
+    // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers) - fixture data
     m1(0, 0) = 1.0;
     m1(0, 1) = 2.0;
     m1(1, 0) = 3.0;
@@ -24,6 +24,7 @@ protected:
     m2(0, 1) = 6.0;
     m2(1, 0) = 7.0;
     m2(1, 1) = 8.0;
+    // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
     // Debug output
     std::cout << "\n=== Test Setup ===\n";

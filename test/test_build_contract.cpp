@@ -6,22 +6,30 @@
 
 namespace {
 
-constexpr int ConfiguredStandard = LAZYMAT_CXX_STANDARD;
-
-static_assert(ConfiguredStandard == 17 || ConfiguredStandard == 20 ||
-                  ConfiguredStandard == 23,
-              "LAZYMAT_CXX_STANDARD must be 17, 20, or 23");
+constexpr int kCpp17 = 17;
+constexpr int kCpp20 = 20;
+constexpr int kCpp23 = 23;
 
 // GCC 13 reports 202100L for C++23, Clang reports 202302L; both are valid.
-static_assert(ConfiguredStandard != 17 || __cplusplus >= 201703L,
+constexpr long kCpp17Min = 201703L;
+constexpr long kCpp20Min = 202002L;
+constexpr long kCpp23Min = 202100L;
+
+constexpr int ConfiguredStandard = LAZYMAT_CXX_STANDARD;
+
+static_assert(ConfiguredStandard == kCpp17 || ConfiguredStandard == kCpp20 ||
+                  ConfiguredStandard == kCpp23,
+              "LAZYMAT_CXX_STANDARD must be 17, 20, or 23");
+
+static_assert(ConfiguredStandard != kCpp17 || __cplusplus >= kCpp17Min,
               "C++17 mode was requested but the compiler is in an older mode");
-static_assert(ConfiguredStandard != 20 || __cplusplus >= 202002L,
+static_assert(ConfiguredStandard != kCpp20 || __cplusplus >= kCpp20Min,
               "C++20 mode was requested but the compiler is in an older mode");
-static_assert(ConfiguredStandard != 23 || __cplusplus >= 202100L,
+static_assert(ConfiguredStandard != kCpp23 || __cplusplus >= kCpp23Min,
               "C++23 mode was requested but the compiler is in an older mode");
 
 TEST(BuildContract, ConfiguredStandard_IsCarriedByCompilerMode) {
-  EXPECT_GE(__cplusplus, 201703L);
+  EXPECT_GE(__cplusplus, kCpp17Min);
 }
 
 #if LAZYMAT_CXX_STANDARD >= 20

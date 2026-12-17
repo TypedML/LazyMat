@@ -44,6 +44,11 @@ public:
     auto mean_duration = total_duration / m_iterations;
     std::cout << "Mean elapsed time: " << mean_duration << " ns\n";
   }
+
+  Timer(const Timer &) = delete;
+  auto operator=(const Timer &) -> Timer & = delete;
+  Timer(Timer &&) = delete;
+  auto operator=(Timer &&) -> Timer & = delete;
   /**
    * @brief Function for setting a start point of the timer. End time is taken
    * in the destructor.

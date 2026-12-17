@@ -9,8 +9,12 @@ using namespace lm;
 
 auto main() -> int {
   try {
-    std::mt19937 rng_a(67);
-    std::mt19937 rng_b(65);
+    constexpr int kSeedA = 67;
+    constexpr int kSeedB = 65;
+    constexpr double kExpressionBias = 3.0;
+
+    std::mt19937 rng_a(kSeedA);
+    std::mt19937 rng_b(kSeedB);
 
     constexpr int M = 4096;
     constexpr int N = 4096;
@@ -25,7 +29,8 @@ auto main() -> int {
       Timer t{iterations};
       t.start();
       for (std::size_t i = 0; i < iterations; i++) {
-        auto C = 2 + matmul(A, B) + A * B * matmul(sin(A), cos(A) + B) + 3.;
+        auto C = 2 + matmul(A, B) + A * B * matmul(sin(A), cos(A) + B) +
+                 kExpressionBias;
         (void)C;
       }
     }

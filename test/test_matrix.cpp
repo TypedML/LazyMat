@@ -116,7 +116,7 @@ TYPED_TEST(MatrixTest, VectorConstructor_WrongSize_Throws) {
 
 TYPED_TEST(MatrixTest, InitializerListConstructor_WrongRowCount_Throws) {
   using MatrixType = Matrix<TypeParam, 2, 3>;
-  EXPECT_THROW(([] {
+  EXPECT_THROW(([] -> void {
                  MatrixType matrix{{TypeParam{1}, TypeParam{2}, TypeParam{3}}};
                  (void)matrix;
                }()),
@@ -125,7 +125,7 @@ TYPED_TEST(MatrixTest, InitializerListConstructor_WrongRowCount_Throws) {
 
 TYPED_TEST(MatrixTest, InitializerListConstructor_WrongColumnCount_Throws) {
   using MatrixType = Matrix<TypeParam, 2, 3>;
-  EXPECT_THROW(([] {
+  EXPECT_THROW(([] -> void {
                  MatrixType matrix{{TypeParam{1}, TypeParam{2}},
                                    {TypeParam{3}, TypeParam{4}}};
                  (void)matrix;

@@ -1,4 +1,3 @@
-
 #ifndef __LAZYOPS_H__
 #define __LAZYOPS_H__
 
@@ -73,11 +72,11 @@ struct PowOp {
   }
 };
 
-template <typename Lhs, typename Rhs,
-          typename = typename std::enable_if_t<std::is_arithmetic_v<Rhs>>>
-constexpr auto pow(const Lhs &lhs,
-                   const Rhs &rhs) -> BinaryExpr<PowOp, Lhs, Rhs> {
-  return BinaryExpr<PowOp, Lhs, Rhs>(lhs, rhs);
+template <typename T, typename RhsType, std::size_t Row, std::size_t Col,
+          typename = typename std::enable_if_t<std::is_arithmetic_v<RhsType>>>
+constexpr auto pow(const Matrix<T, Row, Col> &mat, const RhsType &exponent)
+    -> BinaryExpr<PowOp, Matrix<T, Row, Col>, RhsType> {
+  return BinaryExpr<PowOp, Matrix<T, Row, Col>, RhsType>(mat, exponent);
 }
 
 template <typename Expr>
@@ -401,6 +400,33 @@ struct FloorOp {
 template <typename Expr>
 auto floor(const Expr &expr) -> UnaryExpr<FloorOp, Expr> {
   return UnaryExpr<FloorOp, Expr>(expr);
+}
+
+template <typename T, typename ScalarType, std::size_t Row, std::size_t Col,
+          typename = std::enable_if_t<std::is_arithmetic_v<ScalarType>>>
+constexpr auto operator*(const Matrix<T, Row, Col> &mat,
+                         const ScalarType &scalar)
+    -> BinaryExpr<std::multiplies<>, Matrix<T, Row, Col>, ScalarType> {
+  return BinaryExpr<std::multiplies<>, Matrix<T, Row, Col>, ScalarType>(mat,
+                                                                        scalar);
+}
+
+template <typename T, typename ScalarType, std::size_t Row, std::size_t Col,
+          typename = std::enable_if_t<std::is_arithmetic_v<ScalarType>>>
+constexpr auto operator*(const ScalarType &scalar,
+                         const Matrix<T, Row, Col> &mat)
+    -> BinaryExpr<std::multiplies<>, ScalarType, Matrix<T, Row, Col>> {
+  return BinaryExpr<std::multiplies<>, ScalarType, Matrix<T, Row, Col>>(scalar,
+                                                                        mat);
+}
+
+template <typename T, typename ScalarType, std::size_t Row, std::size_t Col,
+          typename = std::enable_if_t<std::is_arithmetic_v<ScalarType>>>
+constexpr auto operator/(const Matrix<T, Row, Col> &mat,
+                         const ScalarType &scalar)
+    -> BinaryExpr<std::divides<>, Matrix<T, Row, Col>, ScalarType> {
+  return BinaryExpr<std::divides<>, Matrix<T, Row, Col>, ScalarType>(mat,
+                                                                     scalar);
 }
 }; // namespace lm
 

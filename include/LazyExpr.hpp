@@ -130,11 +130,11 @@ public:
   }
 
   auto rows() const -> std::pair<std::size_t, std::size_t> {
-    return {1, rhs.rows()};
+    return rhs.rows();
   }
 
   auto cols() const -> std::pair<std::size_t, std::size_t> {
-    return {1, rhs.cols()};
+    return rhs.cols();
   }
 
 private:

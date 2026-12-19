@@ -1,0 +1,49 @@
+name: Docs
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: build and deploy Sphinx docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install documentation toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build doxygen graphviz python3-pip
+          python3 -m pip install --break-system-packages \
+            sphinx pydata-sphinx-theme breathe sphinx-sitemap
+
+      - name: Generate Doxygen XML
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DLAZYMAT_BUILD_APP=OFF \
+            -DLAZYMAT_BUILD_TESTS=OFF
+          cmake --build build --target docs
+
+      - name: Build Sphinx HTML
+        run: |
+          cd docs_sphinx
+          make html
+          touch _build/html/.nojekyll
+
+      - name: Deploy to gh-pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: docs_sphinx/_build/html

@@ -4,10 +4,30 @@
 #include "../include/LazyMatrix.hpp"
 
 #include <cassert>
+#include <functional>
 #include <type_traits>
 #include <utility>
 
 namespace lm {
+
+template <typename Derived> class MatExpr {
+public:
+  auto operator()(std::size_t i, std::size_t j) const -> decltype(auto) {
+    return static_cast<const Derived &>(*this)(i, j);
+  }
+
+  auto rows() const -> std::pair<std::size_t, std::size_t> {
+    return static_cast<const Derived &>(*this).rows();
+  }
+
+  auto cols() const -> std::pair<std::size_t, std::size_t> {
+    return static_cast<const Derived &>(*this).cols();
+  }
+
+  auto operator()(std::size_t i) const -> decltype(auto) {
+    return static_cast<const Derived &>(*this)(i);
+  }
+};
 
 /**
  * @brief Template functor for binary expressions. Contains an abstract
@@ -19,10 +39,11 @@ namespace lm {
  * @tparam Rhs Righ hand side of the expr.
  */
 template <typename Op, typename Lhs, typename Rhs, typename = void>
-class BinaryExpr {
+class BinaryExpr : public MatExpr<BinaryExpr<Op, Lhs, Rhs>> {
 
 public:
-  BinaryExpr(const Lhs &lhs, const Rhs &rhs) : lhs(lhs), rhs(rhs) {}
+  BinaryExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : lhs(lhs_expr), rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
     return op(lhs(i, j), rhs(i, j));
@@ -44,12 +65,14 @@ private:
 
 template <typename Op, typename T, std::size_t Rows1, std::size_t Cols1,
           std::size_t Rows2, std::size_t Cols2>
-class BinaryExpr<Op, Matrix<T, Rows1, Cols1>, Matrix<T, Rows2, Cols2>> {
+class BinaryExpr<Op, Matrix<T, Rows1, Cols1>, Matrix<T, Rows2, Cols2>>
+    : public MatExpr<
+          BinaryExpr<Op, Matrix<T, Rows1, Cols1>, Matrix<T, Rows2, Cols2>>> {
 
 public:
-  BinaryExpr(const Matrix<T, Rows1, Cols1> &lhs,
-             const Matrix<T, Rows2, Cols2> &rhs)
-      : lhs(lhs), rhs(rhs) {
+  BinaryExpr(const Matrix<T, Rows1, Cols1> &lhs_matrix,
+             const Matrix<T, Rows2, Cols2> &rhs_matrix)
+      : lhs(lhs_matrix), rhs(rhs_matrix) {
 #ifdef DEBUG
     assert(Rows1 == Rows2 && Cols1 == Cols2 && "Dimensions mismatch");
 #else
@@ -58,23 +81,24 @@ public:
   }
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
-    return op(lhs(i, j), rhs(i, j));
+    return op(lhs.get()(i, j), rhs.get()(i, j));
   }
 
   auto rows() const -> std::pair<std::size_t, std::size_t> {
-    return {lhs.rows(), rhs.rows()};
+    return {lhs.get().rows(), rhs.get().rows()};
   }
 
 private:
-  const Matrix<T, Rows1, Cols1> &lhs;
-  const Matrix<T, Rows2, Cols2> &rhs;
+  std::reference_wrapper<const Matrix<T, Rows1, Cols1>> lhs;
+  std::reference_wrapper<const Matrix<T, Rows2, Cols2>> rhs;
   Op op;
 };
 template <typename Op, typename Lhs, typename Rhs>
-class BinaryExpr<Op, Lhs, Rhs,
-                 std::enable_if_t<std::is_arithmetic<Rhs>::value>> {
+class BinaryExpr<Op, Lhs, Rhs, std::enable_if_t<std::is_arithmetic<Rhs>::value>>
+    : public MatExpr<BinaryExpr<Op, Lhs, Rhs>> {
 public:
-  BinaryExpr(const Lhs &lhs, const Rhs &rhs) : lhs(lhs), rhs(rhs) {}
+  BinaryExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : lhs(lhs_expr), rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
     return op(lhs(i, j), rhs);
@@ -95,21 +119,22 @@ private:
 };
 
 template <typename Op, typename Lhs, typename Rhs>
-class BinaryExpr<Op, Lhs, Rhs,
-                 std::enable_if_t<std::is_arithmetic<Lhs>::value>> {
+class BinaryExpr<Op, Lhs, Rhs, std::enable_if_t<std::is_arithmetic<Lhs>::value>>
+    : public MatExpr<BinaryExpr<Op, Lhs, Rhs>> {
 public:
-  BinaryExpr(const Lhs &lhs, const Rhs &rhs) : lhs(lhs), rhs(rhs) {}
+  BinaryExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : lhs(lhs_expr), rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const noexcept {
     return op(lhs, rhs(i, j));
   }
 
   auto rows() const -> std::pair<std::size_t, std::size_t> {
-    return {1, rhs.rows()};
+    return rhs.rows();
   }
 
   auto cols() const -> std::pair<std::size_t, std::size_t> {
-    return {1, rhs.cols()};
+    return rhs.cols();
   }
 
 private:
@@ -125,9 +150,10 @@ private:
  * @tparam Op Operator type specified in `LazyOps.hpp`
  * @tparam Expr Unary expression
  */
-template <typename Op, typename Expr> class UnaryExpr {
+template <typename Op, typename Expr>
+class UnaryExpr : public MatExpr<UnaryExpr<Op, Expr>> {
 public:
-  UnaryExpr(const Expr &expr) : expr(expr) {}
+  UnaryExpr(const Expr &unary_expr) : expr(unary_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const { return op(expr(i, j)); }
 
@@ -146,9 +172,11 @@ private:
  * @tparam Lhs Left hand side of the expr.
  * @tparam Rhs Right hand side of the expr.
  */
-template <typename Lhs, typename Rhs> class MatMulExpr {
+template <typename Lhs, typename Rhs>
+class MatMulExpr : public MatExpr<MatMulExpr<Lhs, Rhs>> {
 public:
-  MatMulExpr(const Lhs &lhs, const Rhs &rhs) : m_lhs(lhs), m_rhs(rhs) {}
+  MatMulExpr(const Lhs &lhs_expr, const Rhs &rhs_expr)
+      : m_lhs(lhs_expr), m_rhs(rhs_expr) {}
 
   auto operator()(std::size_t i, std::size_t j) const {
     auto result = m_lhs(i, 0) * m_rhs(0, j);
@@ -173,9 +201,9 @@ template <typename T, std::size_t Rows1, std::size_t Cols1, std::size_t Rows2,
           std::size_t Cols2>
 class MatMulExpr<Matrix<T, Rows1, Cols1>, Matrix<T, Rows2, Cols2>> {
 public:
-  MatMulExpr(const Matrix<T, Rows1, Cols1> &lhs,
-             const Matrix<T, Rows2, Cols2> &rhs)
-      : m_lhs(lhs), m_rhs(rhs) {
+  MatMulExpr(const Matrix<T, Rows1, Cols1> &lhs_matrix,
+             const Matrix<T, Rows2, Cols2> &rhs_matrix)
+      : m_lhs(lhs_matrix), m_rhs(rhs_matrix) {
 #ifdef DEBUG
     assert(Cols1 == Rows2 && "Dimensions mismatch");
 #else
@@ -184,12 +212,12 @@ public:
   }
 
   auto operator()(std::size_t i, std::size_t j) const {
-    auto result = m_lhs(i, 0) * m_rhs(0, j);
+    auto result = m_lhs.get()(i, 0) * m_rhs.get()(0, j);
 #ifdef __clang__
 #pragma clang loop vectorize(enable)
 #endif
     for (std::size_t k = 1; k < Cols1; ++k) {
-      result += m_lhs(i, k) * m_rhs(k, j);
+      result += m_lhs.get()(i, k) * m_rhs.get()(k, j);
     }
     return result;
   }
@@ -198,8 +226,8 @@ public:
   auto cols() const -> std::size_t { return Cols2; }
 
 private:
-  const Matrix<T, Rows1, Cols1> &m_lhs;
-  const Matrix<T, Rows2, Cols2> &m_rhs;
+  std::reference_wrapper<const Matrix<T, Rows1, Cols1>> m_lhs;
+  std::reference_wrapper<const Matrix<T, Rows2, Cols2>> m_rhs;
 };
 
 } // namespace lm

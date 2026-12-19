@@ -2,6 +2,10 @@
 
 # LazyMat
 
+[![Build and Test](https://github.com/TypedML/LazyMat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TypedML/LazyMat/actions/workflows/ci.yml)
+[![Quality](https://github.com/TypedML/LazyMat/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/TypedML/LazyMat/actions/workflows/quality.yml)
+[![Coverage](https://github.com/TypedML/LazyMat/actions/workflows/coverage.yml/badge.svg?branch=main)](https://github.com/TypedML/LazyMat/actions/workflows/coverage.yml)
+
 Experimenting with Generic Lazy Matrix implementation in Cpp
 
 <p align="center">
@@ -18,6 +22,33 @@ The project aims to support vector and matrix operations. There is no long-term 
 to maintain and continuously develop this code. You are welcome to submit an issue or suggest improvements.
 The robustness of this codebase is only limited to its test coverage.
 This is not recommended to be used in a production environment.
+
+### Compiler and language support
+
+| Standard | Status | Verified by |
+|---|---|---|
+| C++17 | Supported (baseline) | Linux GCC and Clang matrix |
+| C++20 | Supported | Linux GCC and Clang matrix |
+| C++23 | Supported | Linux GCC and Clang matrix |
+
+The exact matrix is `{gcc, clang} × {17, 20, 23}` on `ubuntu-latest`, with warnings
+treated as errors. Local macOS builds use the same CMake contract. Select a
+standard explicitly:
+
+```bash
+cmake -S . -B build -DLAZYMAT_CXX_STANDARD=20 -DLAZYMAT_WERROR=ON
+```
+
+### CI gates
+
+| Gate | What must pass |
+|---|---|
+| Build and Test | Six `compiler × standard` legs, a Debug leg, and an AddressSanitizer leg |
+| Quality | `clang-format` on changed lines and zero `clang-tidy` findings |
+| Coverage | `include/` line coverage at or above 70% (report uploaded) |
+| Formal Verification | CBMC index-contract baseline plus a negative control; see `verify/cbmc/README.md` |
+| Security | CodeQL SAST; error-severity findings block the run |
+| Release | `v*` tags build TGZ/DEB packages, checksums, and uploads them to the release |
 
 ---
 
@@ -54,23 +85,28 @@ tensorflow    158.817  0.865391  41.6494x               4096x4096x4096
 Build for Debug:
 
 ```bash
-$ mkdir build && cd build && cmake -DCMAKE_BUILD_TYPE=Debug ../ && make
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DLAZYMAT_CXX_STANDARD=17
+cmake --build build --parallel
 ```
 
 Build for Release:
 
 ```bash
-$ mkdir build && cd build && cmake -DCMAKE_BUILD_TYPE=Debug ../ && make
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLAZYMAT_CXX_STANDARD=17
+cmake --build build --parallel
 ```
 
-Running tests
+Running tests (unit, build contract, and package contract):
 
 ```bash
-$ ./bin/unittest
+ctest --test-dir build --output-on-failure
 ```
 
-Running executable
+Running executable:
 
 ```bash
-$ ./bin/LazyMat
+./build/bin/LazyMat
 ```
+
+Optional CMake inputs: `LAZYMAT_BUILD_APP`, `LAZYMAT_BUILD_TESTS`,
+`LAZYMAT_WERROR`, `LAZYMAT_ENABLE_COVERAGE`, and `LAZYMAT_ENABLE_ASAN`.

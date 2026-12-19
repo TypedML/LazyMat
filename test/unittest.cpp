@@ -10,6 +10,11 @@
 
 using namespace lm;
 
+namespace {
+constexpr int kSeedA = 64;
+constexpr int kSeedB = 65;
+} // namespace
+
 TEST(BinaryExpr, EqualityOps) {
   const Matrix<int, 3, 3> M0{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
   const Matrix<int, 3, 3> M1{{1, 2, 3}, {4, 5, 6}, {7, 8, 10}};
@@ -19,8 +24,8 @@ TEST(BinaryExpr, EqualityOps) {
 }
 
 TEST(BinaryExprLargeMat, EqualityOps) {
-  std::mt19937 rng_a(64);
-  std::mt19937 rng_b(65);
+  std::mt19937 rng_a(kSeedA);
+  std::mt19937 rng_b(kSeedB);
 
   const std::size_t M = 3;
   const std::size_t N = 3;
@@ -28,8 +33,8 @@ TEST(BinaryExprLargeMat, EqualityOps) {
   const Matrix<int, M, N> M0{make_vmatrix<int, M, N>(std::ref(rng_a))};
   const Matrix<int, M, N> M1{make_vmatrix<int, M, N>(std::ref(rng_b))};
 
-  std::mt19937 rng_a2(64);
-  std::mt19937 rng_b2(65);
+  std::mt19937 rng_a2(kSeedA);
+  std::mt19937 rng_b2(kSeedB);
 
   const auto N0 = Matrix<int, M, N>{make_vmatrix<int, M, N>(std::ref(rng_a2))};
   const auto N1 = Matrix<int, M, N>{make_vmatrix<int, M, N>(std::ref(rng_b2))};
@@ -123,8 +128,9 @@ TEST(BinaryExpr, BinaryOpsScalar) {
       EXPECT_DOUBLE_EQ(EMul(i, j), M0(i, j) * scalar);
       EXPECT_DOUBLE_EQ(EMulRhs(i, j), scalar * M0(i, j));
 
-      EXPECT_DOUBLE_EQ(EDiv(i, j), M0(i, j) / scalar);
-      EXPECT_DOUBLE_EQ(EDivRhs(i, j), scalar / M0(i, j));
+      EXPECT_DOUBLE_EQ(EDiv(i, j), static_cast<double>(M0(i, j)) / scalar);
+      const int expected_rhs = scalar / M0(i, j);
+      EXPECT_DOUBLE_EQ(EDivRhs(i, j), expected_rhs);
 
       EXPECT_DOUBLE_EQ(EMod(i, j), M0(i, j) % scalar);
       EXPECT_DOUBLE_EQ(EModRhs(i, j), scalar % M0(i, j));
@@ -135,7 +141,7 @@ TEST(BinaryExpr, BinaryOpsScalar) {
 
 TEST(UnaryExpr, UnaryOps) {
   const Matrix<float, 3, 3> M0{{.1, .2, .3}, {.4, .5, .6}, {.7, .8, .9}};
-  const Matrix<float, 3, 3> M1{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+  const Matrix<float, 3, 3> M1{{.1, .2, .3}, {.4, .5, .6}, {.7, .8, .9}};
 
   const auto ENeg = -M0;
   const auto ELog = log(M0);
@@ -202,7 +208,7 @@ TEST(UnaryExpr, UnaryOpsHelper) {
 
   for (std::size_t i = 0; i < 3; i++) {
     for (std::size_t j = 0; j < 3; j++) {
-      EXPECT_DOUBLE_EQ(EToRad(i, j), M0(i, j) * M_PI / 180);
+      EXPECT_DOUBLE_EQ(EToRad(i, j), M0(i, j) * M_PI / kDegreesPerHalfTurn);
       EXPECT_DOUBLE_EQ(EToDeg(i, j), M0(i, j));
     }
   }
@@ -227,8 +233,8 @@ TEST(TestMatMulExpr, MatMul) {
  *
  */
 TEST(TestMatMulExpr, MatMulLarge) {
-  std::mt19937 rng_a(64);
-  std::mt19937 rng_b(65);
+  std::mt19937 rng_a(kSeedA);
+  std::mt19937 rng_b(kSeedB);
 
   const std::size_t M = 32;
   const std::size_t N = 32;
@@ -239,10 +245,10 @@ TEST(TestMatMulExpr, MatMulLarge) {
   Matrix<double, M, N> Mul{};
   Mul = matmul(M0, M1);
 
-  for (std::size_t i = 0; i < 32; i++) {
-    for (std::size_t j = 0; j < 32; j++) {
+  for (std::size_t i = 0; i < M; i++) {
+    for (std::size_t j = 0; j < N; j++) {
       double sum = 0;
-      for (std::size_t k = 0; k < 32; k++) {
+      for (std::size_t k = 0; k < M; k++) {
         sum += M0(i, k) * M1(k, j);
       }
       EXPECT_DOUBLE_EQ(Mul(i, j), sum);
@@ -281,8 +287,8 @@ TEST(TestMatMulExpr, MatMulLargeRectangular) {
   const std::size_t N = 28;
   const std::size_t K = 32;
 
-  std::mt19937 rng_a(64);
-  std::mt19937 rng_b(65);
+  std::mt19937 rng_a(kSeedA);
+  std::mt19937 rng_b(kSeedB);
 
   const Matrix<int, M, N> M0{make_vmatrix<int, M, N>(std::ref(rng_a))};
   const Matrix<int, N, K> M1{make_vmatrix<int, N, K>(std::ref(rng_b))};
@@ -306,8 +312,8 @@ TEST(TestMatMulExpr, ThrowException) {
   const std::size_t N = 4;
   const std::size_t K = 5;
 
-  std::mt19937 rng_a(64);
-  std::mt19937 rng_b(65);
+  std::mt19937 rng_a(kSeedA);
+  std::mt19937 rng_b(kSeedB);
 
   EXPECT_DEATH(
       {
@@ -321,8 +327,8 @@ TEST(TestElementWiseOps, DeathAssertion) {
   const std::size_t M = 3;
   const std::size_t N = 4;
 
-  std::mt19937 rng_a(64);
-  std::mt19937 rng_b(65);
+  std::mt19937 rng_a(kSeedA);
+  std::mt19937 rng_b(kSeedB);
 
   const Matrix<int, M, N> M0{make_vmatrix<int, M, N>(std::ref(rng_a))};
   const Matrix<int, N, N> M1{make_vmatrix<int, N, N>(std::ref(rng_b))};
@@ -340,8 +346,8 @@ TEST(MatExpr, Integration) {
   const std::size_t N = 3;
   const std::size_t K = 3;
 
-  std::mt19937 rng_a(64);
-  std::mt19937 rng_b(65);
+  std::mt19937 rng_a(kSeedA);
+  std::mt19937 rng_b(kSeedB);
 
   const Matrix<double, M, N> M0{make_vmatrix<double, M, N>(std::ref(rng_a))};
   const Matrix<double, N, K> M1{make_vmatrix<double, N, K>(std::ref(rng_b))};

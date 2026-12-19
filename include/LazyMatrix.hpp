@@ -18,7 +18,7 @@ public:
   using const_iterator = typename std::vector<T>::const_iterator;
 
 public:
-  Matrix() { m_data.reserve(Rows * Cols); };
+  Matrix() : m_data(Rows * Cols) {}
 
   Matrix(const std::vector<T> &data) : m_data(data) {
     if (data.size() != Rows * Cols) {
@@ -31,16 +31,13 @@ public:
       throw std::invalid_argument("Invalid number of rows in initializer list");
     }
 
-    m_data.resize(Rows * Cols); // Resizing the vector to the appropriate size
-
+    m_data.reserve(Rows * Cols);
     for (const auto &row : t_list) {
       if (row.size() != Cols) {
         throw std::invalid_argument(
             "Invalid number of columns in initializer list");
       }
-      for (const auto &elem : row) {
-        m_data.emplace_back(elem);
-      }
+      m_data.insert(m_data.end(), row.begin(), row.end());
     }
   }
 

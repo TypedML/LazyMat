@@ -10,6 +10,8 @@
 
 namespace lm {
 
+inline constexpr double kDegreesPerHalfTurn = 180.0;
+
 template <typename T, std::size_t Row, std::size_t Col>
 constexpr auto operator==(const Matrix<T, Row, Col> &lhs,
                           const Matrix<T, Row, Col> &rhs) -> bool {
@@ -70,11 +72,11 @@ struct PowOp {
   }
 };
 
-template <typename Lhs, typename Rhs,
-          typename = typename std::enable_if_t<std::is_arithmetic_v<Rhs>>>
-constexpr auto pow(const Lhs &lhs,
-                   const Rhs &rhs) -> BinaryExpr<PowOp, Lhs, Rhs> {
-  return BinaryExpr<PowOp, Lhs, Rhs>(lhs, rhs);
+template <typename T, typename RhsType, std::size_t Row, std::size_t Col,
+          typename = typename std::enable_if_t<std::is_arithmetic_v<RhsType>>>
+constexpr auto pow(const Matrix<T, Row, Col> &mat, const RhsType &exponent)
+    -> BinaryExpr<PowOp, Matrix<T, Row, Col>, RhsType> {
+  return BinaryExpr<PowOp, Matrix<T, Row, Col>, RhsType>(mat, exponent);
 }
 
 template <typename Expr>
@@ -308,7 +310,7 @@ auto atanh(const Expr &expr) -> UnaryExpr<ATanhOp, Expr> {
 struct ToDeg {
   template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
   auto operator()(T t) const {
-    return t * 180. / M_PI;
+    return t * kDegreesPerHalfTurn / M_PI;
   }
 };
 
@@ -320,7 +322,7 @@ auto to_deg(const Expr &expr) -> UnaryExpr<ToDeg, Expr> {
 struct ToRad {
   template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
   auto operator()(T t) const {
-    return t * M_PI / 180.;
+    return t * M_PI / kDegreesPerHalfTurn;
   }
 };
 
@@ -398,6 +400,33 @@ struct FloorOp {
 template <typename Expr>
 auto floor(const Expr &expr) -> UnaryExpr<FloorOp, Expr> {
   return UnaryExpr<FloorOp, Expr>(expr);
+}
+
+template <typename T, typename ScalarType, std::size_t Row, std::size_t Col,
+          typename = std::enable_if_t<std::is_arithmetic_v<ScalarType>>>
+constexpr auto operator*(const Matrix<T, Row, Col> &mat,
+                         const ScalarType &scalar)
+    -> BinaryExpr<std::multiplies<>, Matrix<T, Row, Col>, ScalarType> {
+  return BinaryExpr<std::multiplies<>, Matrix<T, Row, Col>, ScalarType>(mat,
+                                                                        scalar);
+}
+
+template <typename T, typename ScalarType, std::size_t Row, std::size_t Col,
+          typename = std::enable_if_t<std::is_arithmetic_v<ScalarType>>>
+constexpr auto operator*(const ScalarType &scalar,
+                         const Matrix<T, Row, Col> &mat)
+    -> BinaryExpr<std::multiplies<>, ScalarType, Matrix<T, Row, Col>> {
+  return BinaryExpr<std::multiplies<>, ScalarType, Matrix<T, Row, Col>>(scalar,
+                                                                        mat);
+}
+
+template <typename T, typename ScalarType, std::size_t Row, std::size_t Col,
+          typename = std::enable_if_t<std::is_arithmetic_v<ScalarType>>>
+constexpr auto operator/(const Matrix<T, Row, Col> &mat,
+                         const ScalarType &scalar)
+    -> BinaryExpr<std::divides<>, Matrix<T, Row, Col>, ScalarType> {
+  return BinaryExpr<std::divides<>, Matrix<T, Row, Col>, ScalarType>(mat,
+                                                                     scalar);
 }
 }; // namespace lm
 
